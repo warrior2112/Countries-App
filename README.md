@@ -118,19 +118,8 @@ npx shadcn@latest add [nombre-componente]
 - ✅ Estado global con Zustand
 - ✅ TypeScript para type safety
 
-## 🌟 Características Adicionales
 
-- **Responsive**: Funciona perfectamente en móvil, tablet y desktop
-- **Loading states**: Indicadores de carga mientras se obtienen los datos
-- **Error handling**: Manejo de errores en el fetch de datos
-- **Persistencia**: Los favoritos se guardan en localStorage
-- **Optimización**: Uso de useMemo para optimizar filtros
-- **Accesibilidad**: Componentes accesibles de ShadCN UI
 
-## 👨‍💻 Autor
 
-Desarrollado como prueba técnica para posición de Practicante Web
 
-## 📄 Licencia
 
-Este proyecto es de uso libre para fines educativos.
