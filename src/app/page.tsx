@@ -1,103 +1,221 @@
-import Image from "next/image";
+'use client';
+
+import { useState, useEffect, useMemo } from 'react';
+import { Country } from '@/types/country';
+import CountryCard from '@/components/CountryCard';
+import CountryModal from '@/components/CountryModal';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { Search, SlidersHorizontal } from 'lucide-react';
 
 export default function Home() {
-  return (
-    <div className="font-sans grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20">
-      <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="font-mono list-inside list-decimal text-sm/6 text-center sm:text-left">
-          <li className="mb-2 tracking-[-.01em]">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] font-mono font-semibold px-1 py-0.5 rounded">
-              src/app/page.tsx
-            </code>
-            .
-          </li>
-          <li className="tracking-[-.01em]">
-            Save and see your changes instantly.
-          </li>
-        </ol>
+  const [countries, setCountries] = useState<Country[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [selectedCountry, setSelectedCountry] = useState<Country | null>(null);
+  
+  // Filtros
+  const [searchTerm, setSearchTerm] = useState('');
+  const [selectedRegion, setSelectedRegion] = useState<string>('all');
+  const [minPopulation, setMinPopulation] = useState('');
+  const [maxPopulation, setMaxPopulation] = useState('');
+  const [sortBy, setSortBy] = useState<'name' | 'population' | 'none'>('none');
 
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:w-auto"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-auto md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
+  // Fetch países
+  useEffect(() => {
+    fetch('https://restcountries.com/v3.1/all?fields=name,cca3,flags,region,population,capital')
+      .then(res => res.json())
+      .then(data => {
+        setCountries(data);
+        setLoading(false);
+      })
+      .catch(error => {
+        console.error('Error fetching countries:', error);
+        setLoading(false);
+      });
+  }, []);
+
+  // Obtener regiones únicas
+  const regions = useMemo(() => {
+    const uniqueRegions = [...new Set(countries.map(c => c.region))].filter(Boolean);
+    return uniqueRegions.sort();
+  }, [countries]);
+
+  // Filtrar y ordenar países
+  const filteredCountries = useMemo(() => {
+    let filtered = countries;
+
+    // Búsqueda por nombre
+    if (searchTerm) {
+      filtered = filtered.filter(country =>
+        country.name.common.toLowerCase().includes(searchTerm.toLowerCase())
+      );
+    }
+
+    // Filtro por región
+    if (selectedRegion && selectedRegion !== 'all') {
+      filtered = filtered.filter(country => country.region === selectedRegion);
+    }
+
+    // Filtro por población mínima
+    if (minPopulation) {
+      const min = parseInt(minPopulation);
+      filtered = filtered.filter(country => country.population >= min);
+    }
+
+    // Filtro por población máxima
+    if (maxPopulation) {
+      const max = parseInt(maxPopulation);
+      filtered = filtered.filter(country => country.population <= max);
+    }
+
+    // Ordenamiento
+    if (sortBy === 'name') {
+      filtered = [...filtered].sort((a, b) => 
+        a.name.common.localeCompare(b.name.common)
+      );
+    } else if (sortBy === 'population') {
+      filtered = [...filtered].sort((a, b) => b.population - a.population);
+    }
+
+    return filtered;
+  }, [countries, searchTerm, selectedRegion, minPopulation, maxPopulation, sortBy]);
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center min-h-[60vh]">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-gray-900 mx-auto mb-4"></div>
+          <p className="text-lg">Cargando países...</p>
         </div>
-      </main>
-      <footer className="row-start-3 flex gap-[24px] flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div>
+        <h1 className="text-4xl font-bold mb-2">Explora Países del Mundo</h1>
+        <p className="text-muted-foreground">
+          Descubre información sobre {countries.length} países
+        </p>
+      </div>
+
+      {/* Filtros */}
+      <div className="space-y-4 bg-card p-6 rounded-lg border">
+        <div className="flex items-center gap-2 mb-4">
+          <SlidersHorizontal className="h-5 w-5" />
+          <h2 className="text-xl font-semibold">Filtros y Búsqueda</h2>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          {/* Búsqueda */}
+          <div className="relative">
+            <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+            <Input
+              placeholder="Buscar país..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="pl-9"
+            />
+          </div>
+
+          {/* Filtro por región */}
+          <Select value={selectedRegion} onValueChange={setSelectedRegion}>
+            <SelectTrigger>
+              <SelectValue placeholder="Seleccionar región" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Todas las regiones</SelectItem>
+              {regions.map(region => (
+                <SelectItem key={region} value={region}>
+                  {region}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+
+          {/* Población mínima */}
+          <Input
+            type="number"
+            placeholder="Población mínima"
+            value={minPopulation}
+            onChange={(e) => setMinPopulation(e.target.value)}
           />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
+
+          {/* Población máxima */}
+          <Input
+            type="number"
+            placeholder="Población máxima"
+            value={maxPopulation}
+            onChange={(e) => setMaxPopulation(e.target.value)}
           />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
+        </div>
+
+        {/* Ordenamiento y reset */}
+        <div className="flex flex-wrap gap-4 items-center">
+          <Select value={sortBy} onValueChange={(value: any) => setSortBy(value)}>
+            <SelectTrigger className="w-[200px]">
+              <SelectValue placeholder="Ordenar por" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="none">Sin ordenar</SelectItem>
+              <SelectItem value="name">Nombre (A-Z)</SelectItem>
+              <SelectItem value="population">Población (Mayor-Menor)</SelectItem>
+            </SelectContent>
+          </Select>
+
+          <Button
+            variant="outline"
+            onClick={() => {
+              setSearchTerm('');
+              setSelectedRegion('all');
+              setMinPopulation('');
+              setMaxPopulation('');
+              setSortBy('none');
+            }}
+          >
+            Limpiar filtros
+          </Button>
+
+          <div className="ml-auto text-sm text-muted-foreground">
+            {filteredCountries.length} resultado{filteredCountries.length !== 1 ? 's' : ''}
+          </div>
+        </div>
+      </div>
+
+      {/* Grid de países */}
+      {filteredCountries.length === 0 ? (
+        <div className="text-center py-12">
+          <p className="text-xl text-muted-foreground">
+            No se encontraron países con los filtros seleccionados
+          </p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+          {filteredCountries.map((country) => (
+            <CountryCard
+              key={country.cca3}
+              country={country}
+              onClick={() => setSelectedCountry(country)}
+            />
+          ))}
+        </div>
+      )}
+
+      {/* Modal de detalles */}
+      <CountryModal
+        country={selectedCountry}
+        open={!!selectedCountry}
+        onClose={() => setSelectedCountry(null)}
+      />
     </div>
   );
 }
